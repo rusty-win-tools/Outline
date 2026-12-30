@@ -1,0 +1,77 @@
+![Rusty Outline](docs/images/banner.svg)
+
+# Outline
+
+Outline is a Windows editor for breaking an idea into branches and tracking the work between them. The outline, map and task queue all edit one local project. [Download Outline for Windows](https://github.com/rusty-win-tools/Outline/releases/latest), extract the ZIP and run `Outline.exe`.
+
+## Example: organize a workshop
+
+1. Use **New…** to name the project `Spring workshop`, then **+ First idea** to add `Opening day`.
+2. With Opening day selected, press **Insert** and enter `Book the hall`. In **Details**, choose **Make task** and set **Owner** to `Lee`. Press Escape or click the row to leave the text field.
+3. Press **Enter** to create its sibling `Send invitations`. Make that a task, set the owner to `Sam` and put `Waiting for the guest list` in **External blocker**.
+4. In **Map**, select Send invitations, choose **Link**, then click Book the hall. The arrow points **from the item to its prerequisite**. The inspector also has **+ Link** and reverse links under **Needed by**.
+5. **Tasks → Ready** now shows Book the hall; **Blocked** shows Send invitations. Complete Book the hall. Send invitations still needs the guest list. Clear the external blocker and it becomes ready.
+6. Before starting the invitations, **Export → Task checklist** produces a `.md` file with entries like:
+
+   ```md
+   - [x] **Book the hall** · #2 · Done · Owner: Lee
+     > Branch: Opening day
+   - [ ] **Send invitations** · #3 · To do · Owner: Sam
+     > Branch: Opening day
+     > Depends on: #2 Book the hall (Done)
+   ```
+
+## Editing the project
+
+- **Outline:** click a chevron to fold a branch. Double-click a row to rename it. Drag a row onto another item to move the entire branch under it, or use **Move…** for a searchable parent picker and top-level placement. Up/down move among siblings, indent puts the branch under its preceding sibling, and outdent places it after its parent. Rearranging does not change IDs or links.
+- Search includes folded items, owners, notes, blocker text, unfinished prerequisites and `#ID`. Clear search to see the full tree and reorder it. Deleting a branch includes folded descendants and asks for confirmation. Unlink dependencies from outside the branch before deleting it.
+- **Map:** drag the canvas to pan; use the wheel or `−` / `+` to zoom. The percentage restores actual size. **Fit** frames the map, **Center** finds the selection, and **Details** hides or reveals the inspector. Double-click a branch to fold or expand. Solid connectors show containment; arrows show dependencies. Turn off **All links** to show only links touching the selection. The map uses that focused display automatically above 384 links. Folded descendants and their links are hidden on screen, not removed.
+- **Tasks:** an idea becomes a task when set to To do, Doing or Done. Switch back to Idea to remove it from the queue without deleting it. Ready means unblocked To do; Doing includes work in progress that may also be blocked. Owners are plain labels, not accounts. No messages are sent.
+- Any item can need another item. A linked idea is unresolved until marked Done. Unfinished prerequisites and a nonblank external blocker prevent completion. Reopen completed dependents first before reopening their prerequisite. Children do **not** automatically block their parents; add an explicit dependency if needed.
+- Moving or linking a branch checks the combined parent-to-child and item-to-prerequisite graph. Self-links, duplicate links, missing IDs, cycles (including a child depending on its ancestor), and inconsistent completed tasks are rejected without applying the edit.
+
+## Keyboard
+
+Click a row or card to select it. Leave text fields before using item shortcuts. Tab and Shift+Tab move between controls; Enter activates the focused control.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+1 / 2 / 3 / 4 | Outline / Map / Tasks / Export |
+| Up / Down, Home / End | Select a visible item |
+| Left / Right | Fold or go to parent / expand or go to first child |
+| Insert / Enter / Ctrl+Enter | Add child / sibling / top-level item; creates tasks in Tasks |
+| Ctrl+Up / Down / Left / Right | Move earlier / later / outdent / indent |
+| Ctrl+M / Ctrl+L | Pick a new parent / prerequisite |
+| F2 / Delete / Space | Rename / delete branch / make task, complete or reopen |
+| Ctrl+F, Escape | Find in Outline or Tasks; leave search or cancel a link/dialog |
+| Ctrl+0 / F6 | Fit map / center selection |
+| Ctrl+Z / Ctrl+Y | Undo / redo project changes outside text fields |
+| Ctrl+N / Ctrl+O / Ctrl+S | New project / open copy / save locally or retry |
+| Ctrl+Shift+S / Ctrl+E | Save editable copy / preview exports |
+| F1 / Ctrl+B | Quick guide / compact sidebar |
+
+## Files, exports and privacy
+
+Outline autosaves one active project under `%LOCALAPPDATA%\Outline\project.json`. Use the pencil by the project name to rename it. **Save copy…** writes an editable, versioned UTF-8 JSON `.outline` snapshot. **Open…** or drop one `.outline` file to validate it and inspect the project counts before switching. It opens a local copy, not a live connection to the original. **New…** and **Open…** back up previous work as `Previous-*.outline` in the local folder before replacing it. If a backup or save fails, the switch stops.
+
+Use **Export** to preview and save to an unused filename. The app never replaces a selected project copy or export, even if Windows offers to overwrite it. All exports include folded or filtered content:
+
+- **Markdown outline** preserves hierarchy, task checkboxes, status, owners, notes, blockers and prerequisites. Text is escaped as text rather than treated as embedded markup.
+- **Task checklist** exports only tasks, in outline order with their ancestor paths and details. These are shareable Markdown files, not editable project backups.
+- **SVG map** draws the full expanded hierarchy and dependency arrows. The on-screen preview uses the interactive renderer; the file uses a light background, shortened card labels and full titles/status/owner in SVG tooltips. It omits note and external-blocker text. Large graphs can have overlapping links.
+
+No service, account or network connection is required. Files, backups and exports are not encrypted. The same local folder stores appearance and session state. Keep backups somewhere safe and delete old copies when no longer needed. If saving fails, retry or save a separate copy before exiting. If startup reports unreadable data, move the damaged local file aside and retry, then open a backup. Don't edit the active file while the app is open.
+
+Limits: 1,024 items, 24 levels, 32 prerequisites per item, 120 characters per title, 80 per owner, 200 per blocker, 4,096 per note and 2 MiB of project text. Undo retains up to 24 changes subject to a memory budget and groups successive edits to the same text field. Undo history, folding, selection and filters are session-only.
+
+## Build
+
+Use stable Rust for Windows (MSVC), Visual Studio C++ Build Tools and the Windows SDK resource compiler. The repository includes `pulse_ui` (eframe/egui); Cargo resolves the locked Rust dependencies, including Serde for projects and rfd for Windows file dialogs. Tests use roxmltree to check the SVG output.
+
+```powershell
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+.\release.ps1
+```
+
+To build for another supported Windows architecture, install its Rust MSVC target and toolchain components and use `.\release.ps1 -Architecture x64` or `-Architecture arm64`.

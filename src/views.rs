@@ -44,12 +44,12 @@ impl Outline {
                     if ui.button("+ First task").clicked() { self.name(Naming::Add(Place::Root, Stage::Todo)); }
                     if ui.button("Quick guide").clicked() { self.show(Dialog::Guide); }
                 });
-                ui.columns(2, |cols| {
-                    pulse_ui::panel(&mut cols[0], t, |ui| {
+                pulse_ui::card_row(ui, t, 2, |cols| {
+                    cols[0].scope(|ui| {
                         ui.label(section("Arrange the work"));
                         ui.label(small(t, "Insert creates a child. Enter adds a sibling. Move an entire branch with Ctrl and the arrow keys."));
                     });
-                    pulse_ui::panel(&mut cols[1], t, |ui| {
+                    cols[1].scope(|ui| {
                         ui.label(section("See what can start"));
                         ui.label(small(t, "Assign an owner, link prerequisites on the map and check Tasks for ready or blocked work."));
                     });

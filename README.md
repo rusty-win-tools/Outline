@@ -17,7 +17,7 @@ Sign in to GitHub with access to this repository. Check **Settings > System > Ab
 - **Portable:** Extract the ZIP to a folder and run `Outline.exe`. No setup is required.
 
 The [latest release](https://github.com/rusty-win-tools/Outline/releases/latest) includes standalone executables and checksums.
-To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt` (portable files) or `MSI-SHA256SUMS.txt` (installers).
+To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt`.
 
 ## Example: organize a workshop
 
@@ -78,6 +78,25 @@ Use **Export** to preview and save to an unused filename. The app never replaces
 No service, account or network connection is required. Files, backups and exports are not encrypted. The same local folder stores appearance and session state. Keep backups somewhere safe and delete old copies when no longer needed. If saving fails, retry or save a separate copy before exiting. If startup reports unreadable data, move the damaged local file aside and retry, then open a backup. Don't edit the active file while the app is open.
 
 Limits: 1,024 items, 24 levels, 32 prerequisites per item, 120 characters per title, 80 per owner, 200 per blocker, 4,096 per note and 2 MiB of project text. Undo retains up to 24 changes subject to a memory budget and groups successive edits to the same text field. Undo history, folding, selection and filters are session-only.
+
+## Worksets and offline guide
+
+Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
+saved worksets and the built-in guide. Press Enter to open the first matching page.
+Choose **Build**, add pages in the order you use them, rearrange the steps and
+save a named workset. Reopen it under **Saved** and choose a step to go there.
+Press **Ctrl+Alt+J** again to pick up at the next step. A step changes the view;
+it never automatically runs a command. Up to 24 worksets are stored locally in
+`worksets.txt` alongside appearance settings.
+
+To reuse inputs, drop them into the app first. **Attach last drop** adds up to
+64 local paths to a draft. Saving records the paths in plain text, not the files
+or unsaved changes. Review the list and use **Open inputs in this view** to send
+it through the normal drop handler. Existing format and item limits still apply.
+Removing a workset never removes source files.
+
+From Hub or a shortcut, `Outline.exe --handoff "C:\Example\input"` routes local
+paths through the same import flow at startup. Use supported input types only.
 
 ## Build
 

@@ -86,6 +86,13 @@ No service, account or network connection is required. Files, backups and export
 
 Limits: 1,024 items, 24 levels, 32 prerequisites per item, 120 characters per title, 80 per owner, 200 per blocker, 4,096 per note and 2 MiB of project text. Undo retains up to 24 changes subject to a memory budget and groups successive edits to the same text field. Undo history, folding, selection and filters are session-only.
 
+## App updates
+
+**App updates > Check for updates** compares this copy with the latest stable release on GitHub.
+Turn on **Check automatically** for daily checks while the app is open and an in-app notice for each new version.
+Checks are optional and off by default. They request only this app's public release address, never upload
+your files or install anything. Check preferences and results are saved locally.
+
 ## Worksets and offline guide
 
 Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,

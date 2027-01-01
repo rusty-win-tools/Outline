@@ -12,7 +12,7 @@ public sealed partial class MainWindow
 {
     private sealed class BranchMap
     {
-        public Grid Viewport { get; } = new() { Background = new SolidColorBrush(Colors.AliceBlue) };
+        public Grid Viewport { get; } = new() { Background = new SolidColorBrush(Colors.Transparent) };
         public ContentControl Surface { get; }
         public StackPanel Tools { get; }
         public Dictionary<uint, Border> Cards { get; } = [];
@@ -22,6 +22,9 @@ public sealed partial class MainWindow
 
         private readonly CompositeTransform transform = new();
         private readonly Canvas world = new();
+        private readonly SolidColorBrush branchLine = new(), dependencyLine = new();
+        private readonly Border empty = RustyUi.Empty("\uE8CE", "Start a map",
+            "Use Add for the first idea. Insert adds a child, and Enter adds a sibling.");
         private readonly Button percent = new() { Content = "100%", MinWidth = 64 };
         private readonly bool proof;
         private Snapshot? graph;
@@ -32,9 +35,19 @@ public sealed partial class MainWindow
             this.proof = proof;
             world.RenderTransform = transform;
             Viewport.Children.Add(world);
+            empty.Visibility = Visibility.Collapsed;
+            empty.IsHitTestVisible = false;
+            empty.VerticalAlignment = VerticalAlignment.Center;
+            empty.MaxWidth = 340;
+            empty.Margin = new(12);
+            Viewport.Children.Add(empty);
+            Viewport.ActualThemeChanged += (_, _) => UpdateColors();
+            UpdateColors();
+            var sheet = RustyUi.Inset(Viewport);
+            sheet.Padding = new(0);
             Surface = new ContentControl
             {
-                Content = Viewport, IsTabStop = true, UseSystemFocusVisuals = true,
+                Content = sheet, IsTabStop = true, UseSystemFocusVisuals = true,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
             };
             AutomationProperties.SetName(Surface, proof ? "Expanded map preview" : "Branch map");
@@ -46,7 +59,11 @@ public sealed partial class MainWindow
             fit.Click += (_, _) => Fit();
             ToolTipService.SetToolTip(percent, "Actual size");
             percent.Click += (_, _) => Zoom(1 / Scale);
-            Tools = Strip(minus, percent, plus, fit);
+            Tools = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 4,
+                Children = { minus, percent, plus, fit }
+            };
             Viewport.SizeChanged += (_, e) =>
             {
                 Viewport.Clip = new RectangleGeometry { Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
@@ -61,6 +78,13 @@ public sealed partial class MainWindow
                 e.Handled = true;
             };
             if (proof) EnablePreviewPan();
+        }
+
+        private void UpdateColors()
+        {
+            bool dark = Viewport.ActualTheme == ElementTheme.Dark;
+            branchLine.Color = dark ? Colors.LightSlateGray : Colors.SlateGray;
+            dependencyLine.Color = dark ? Colors.SandyBrown : Colors.Sienna;
         }
 
         private void EnablePreviewPan()
@@ -148,12 +172,9 @@ public sealed partial class MainWindow
             graph = snapshot;
             world.Children.Clear();
             Cards.Clear();
+            empty.Visibility = ShowIf(snapshot.Rows.Length == 0);
             if (snapshot.Rows.Length == 0)
             {
-                world.Children.Add(new TextBlock
-                {
-                    Text = "Use Add to start a map.", Margin = new(20), Foreground = new SolidColorBrush(Colors.SlateGray)
-                });
                 Fit();
                 return;
             }
@@ -164,7 +185,8 @@ public sealed partial class MainWindow
                 {
                     Points = new(), StrokeThickness = edge.Arrow && accent ? 2.5 : 1.7,
                     StrokeLineJoin = PenLineJoin.Round, IsHitTestVisible = false,
-                    Stroke = new SolidColorBrush(!edge.Arrow ? Colors.LightSlateGray : accent ? Colors.Sienna : Colors.Peru)
+                    Stroke = edge.Arrow ? dependencyLine : branchLine,
+                    Opacity = edge.Arrow && !accent ? .7 : 1
                 };
                 foreach (var pair in edge.Points) path.Points.Add(new Point(pair[0], pair[1]));
                 if (edge.Arrow)
@@ -175,7 +197,7 @@ public sealed partial class MainWindow
                     double x = tip[0] - Math.Sign(tip[0] - edge.Points[^2][0]) * 10;
                     world.Children.Add(new Polygon
                     {
-                        Fill = path.Stroke, IsHitTestVisible = false,
+                        Fill = path.Stroke, Opacity = path.Opacity, IsHitTestVisible = false,
                         Points = new PointCollection { new(tip[0], tip[1]), new(x, tip[1] - 5), new(x, tip[1] + 5) }
                     });
                 }
@@ -187,6 +209,7 @@ public sealed partial class MainWindow
                 var title = (branch.Folded ? $"+{branch.Count - 1}  " : "") + branch.Item.Title;
                 var card = new Border
                 {
+                    Style = StyleFor("Card"),
                     Width = snapshot.CardWidth, Height = snapshot.CardHeight, CornerRadius = new(10), Padding = new(10),
                     BorderBrush = Hue(branch), BorderThickness = !proof && snapshot.Selected == branch.Item.Id ? new(3) : new(5, 1, 1, 1),
                     Child = new StackPanel
@@ -195,9 +218,8 @@ public sealed partial class MainWindow
                         Children =
                         {
                             new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                                TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new SolidColorBrush(Colors.MidnightBlue) },
-                            new TextBlock { Text = branch.Description, Foreground = new SolidColorBrush(Colors.DarkSlateGray),
-                                FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis }
+                                TextTrimming = TextTrimming.CharacterEllipsis },
+                            Caption(branch.Description)
                         }
                     }
                 };
@@ -215,11 +237,11 @@ public sealed partial class MainWindow
 
         private void DetailLevel()
         {
-            foreach (var (id, card) in Cards)
+            foreach (var card in Cards.Values)
             {
                 card.Child.Visibility = ShowIf(Scale >= 0.35);
-                card.Background = Scale < 0.35 ? card.BorderBrush :
-                    new SolidColorBrush(!proof && graph?.Selected == id ? Colors.Lavender : Colors.White);
+                if (Scale < 0.35) card.Background = card.BorderBrush;
+                else card.ClearValue(Border.BackgroundProperty);
             }
         }
     }
@@ -228,12 +250,8 @@ public sealed partial class MainWindow
     {
         var proof = new BranchMap(proof: true);
         proof.Draw(expanded);
-        var hint = new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap, FontSize = 13,
-            Text = $"{size} • Drag to pan and scroll to zoom. " +
-                (expanded.Dense ? "Preview shows focused links; the SVG includes all links." : "All branches expanded.")
-        };
+        var hint = Note($"{size} • Drag to pan and scroll to zoom. " +
+            (expanded.Dense ? "Preview shows focused links; the SVG includes all links." : "All branches expanded."));
         return Above(new StackPanel { Spacing = 8, Children = { proof.Tools, hint } }, proof.Surface);
     }
 }

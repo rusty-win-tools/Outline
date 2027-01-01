@@ -11,7 +11,7 @@ public sealed partial class MainWindow
     private Action? UpdateDetails;
     private long editGroup;
     private TextBlock? saveStatus;
-    private StackPanel? branchMoves;
+    private Panel? branchMoves;
     private CheckBox? makeTask;
 
     private void WireAutosave()

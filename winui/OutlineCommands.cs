@@ -12,8 +12,8 @@ namespace RustyPreview;
 
 public sealed partial class MainWindow
 {
-    private readonly List<(Border Card, ColumnDefinition Column, ToggleButton Toggle)> inspectors = [];
-    private readonly CheckBox allLinks = new() { Content = "All links", IsChecked = true };
+    private readonly List<(Border Card, ToggleButton Toggle)> inspectors = [];
+    private readonly CheckBox allLinks = new() { Content = "All links", IsChecked = true, MinWidth = 0 };
     private TextBox? editTitle;
     private ComboBox? addPlace;
     private Func<Task>? createItem;
@@ -111,7 +111,6 @@ public sealed partial class MainWindow
     {
         var inspector = inspectors[index];
         inspector.Card.Visibility = ShowIf(visible);
-        inspector.Column.Width = new(visible ? 278 : 0);
         inspector.Toggle.IsChecked = visible;
     }
 
@@ -410,8 +409,8 @@ public sealed partial class MainWindow
         previous.Click += (_, _) => { if (index > 0) { index--; Display(); } };
         next.Click += (_, _) => { if (index + 1 < pages.Count) { index++; Display(); } };
         Display();
-        var header = new StackPanel { Spacing = 5, Children = { Strip(copy, Caption(size)) } };
-        if (pages.Count > 1) header.Children.Add(Strip(previous, count, next));
+        var header = new StackPanel { Spacing = 5, Children = { RustyUi.Toolbar(copy, RustyUi.Badge(size)) } };
+        if (pages.Count > 1) header.Children.Add(RustyUi.Toolbar(previous, count, next));
         preview.Content = Above(header, scroll);
     }
 }
